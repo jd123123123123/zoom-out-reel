@@ -78,3 +78,14 @@ def test_end_to_end_small_render(tmp_path):
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(out)], capture_output=True, text=True).stdout)
     assert 7 < dur < 9
+
+
+@pytest.mark.parametrize("steps,steplen", [(2, 1.0), (4, 1.0), (10, 0.5), (20, 0.25)])
+def test_any_number_of_jumps_is_monotonic_and_lands_on_the_beat(steps, steplen):
+    n, s, hold = 4, 0.24, 3
+    cyc = hold + (steps - 1) * steplen
+    zs = [render.state(t, n, s, steps, hold, "steps", 0, steplen)[1]
+          for t in np.linspace(hold + 1e-6, cyc - 1e-6, 400)]
+    assert all(a >= b - 1e-12 for a, b in zip(zs, zs[1:]))
+    assert len(set(round(z, 9) for z in zs)) == steps - 1  # every jump shows up
+    assert render.state(cyc, n, s, steps, hold, "steps", 0, steplen) == (1, 1.0)

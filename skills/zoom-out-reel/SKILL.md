@@ -41,7 +41,8 @@ Makes a silent 1080×1920 MP4 (30 fps, H.264) from 2–10 photos. Measured from 
 | `--bpm` | 125 | Only without `--audio`: the tempo of the sound, so the cuts land on the beat. |
 | `--aspect` | auto | `3:2` or `4:5` to force the photo shape in letterbox mode. |
 | `--hold` | 3 (more for few photos) | Eighths a photo stays whole. Raise it (4–6) for fewer photos or a slower song. |
-| `--steps` | 3 | Jumps per transition, as in the original. 2 feels harder, 4 softer. |
+| `--steps` | 3 | Jumps per transition in classic style, 2 to 20. 3 is the original; 2 feels harder, 4–10 turns into a stutter zoom. |
+| `--step-len` | 1 (0.5 above 4 jumps) | Eighths per jump: 1 = eighth notes, 0.5 = sixteenths, 0.25 = thirty-seconds. Keeps many jumps on the beat. |
 | `--inset` | 0.24 | Inset size. Below 0.18 the inset gets hard to read on a phone. |
 | `--mode` | letterbox | `fill` uses the full 9:16 screen and crops each photo to portrait. |
 | `--style` | classic | The look of the zoom-out, see below. |
@@ -51,7 +52,7 @@ Makes a silent 1080×1920 MP4 (30 fps, H.264) from 2–10 photos. Measured from 
 
 ## Styles
 
-Pick the style with the user, because it is what makes the reel theirs. If they say "faster", "less laggy", "smoother" or "more energy", move away from classic.
+Pick the style with the user, because it is what makes the reel theirs. In classic, also ask how many jumps they want (`--steps`, 3 like the original, up to 20); with more than 4 jumps each one lasts a sixteenth unless they set `--step-len`. If they say "faster", "less laggy", "smoother" or "more energy", move away from classic.
 
 | Style | What it looks like | Fits |
 |---|---|---|

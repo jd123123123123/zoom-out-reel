@@ -22,7 +22,7 @@ It is the photo-dump edit that travel and hiking accounts made viral: the whole 
 
   | Style | Look |
   |---|---|
-  | `classic` | 3 hard jumps on eighth notes, like the original edit |
+  | `classic` | hard jumps on the beat like the original edit, 3 by default, any number from 2 to 20 with `--steps` |
   | `snap` | one fast zoom on a single eighth that lands softly, motion blur, 60 fps |
   | `whip` | slow start, very fast middle, soft landing, strong motion blur, 60 fps |
   | `glide` | calm even zoom over three eighths |
@@ -52,6 +52,8 @@ python skills/zoom-out-reel/scripts/render.py photos/*.jpg --style snap --audio 
 | `--style` | classic | classic, snap, whip, glide |
 | `--audio` | | song file, sets tempo and beat |
 | `--bpm` | 125 | tempo without a song file |
+| `--steps` | 3 | jumps per transition in classic, 2 to 20 |
+| `--step-len` | 1 / 0.5 | eighths per jump, 0.5 = sixteenths |
 | `--zoom-len` | per style | zoom length in eighths |
 | `--hold` | 3 | eighths each photo stays whole, more when there are few photos |
 | `--inset` | 0.24 | inset width as share of the photo |

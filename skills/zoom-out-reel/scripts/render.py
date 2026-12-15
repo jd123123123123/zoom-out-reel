@@ -162,23 +162,24 @@ EASE = {
 }
 
 
-def state(t: float, n: int, s: float, steps: int, hold: int, ease: str, zlen: float) -> tuple[int, float]:
+def state(t: float, n: int, s: float, steps: int, hold: int, ease: str, zlen: float,
+          steplen: float = 1.0) -> tuple[int, float]:
     """(photo index, zoom) at time t, measured in eighth notes.
 
-    One cycle per photo, hold + steps - 1 eighths long, so the beat grid is
-    the same for every style. In "steps" the view jumps out in `steps` equal
-    log-steps after the hold; otherwise it zooms continuously during the last
+    One cycle per photo, hold + (steps - 1) * steplen eighths long. In
+    "steps" the view jumps out in `steps` equal log-steps after the hold, one
+    jump every `steplen` eighths (1 = eighth notes, 0.5 = sixteenths); otherwise it zooms continuously during the last
     `zlen` eighths of the cycle and lands exactly on the next cycle's beat.
     After n cycles the reel is back at photo 0, so the file loops.
     """
-    cyc = hold + steps - 1
+    cyc = hold + (steps - 1) * steplen
     j = int(t // cyc) % n
     r = t - (t // cyc) * cyc
     nxt = (j + 1) % n
     if ease == "steps":
         if r < hold:
             return j, 1.0
-        k = int(r - hold) + 1
+        k = min(steps - 1, int((r - hold) / steplen + 1e-9) + 1)
         return nxt, (1 / s) ** (1 - k / steps)
     zlen = min(zlen, cyc - 0.5)
     start = cyc - zlen
@@ -188,13 +189,14 @@ def state(t: float, n: int, s: float, steps: int, hold: int, ease: str, zlen: fl
     return nxt, (1 / s) ** (1 - q)
 
 
-def frames(reel: Reel, bpm: float, steps: int, hold: int, ease: str, zlen: float, blur: int, mode: str):
+def frames(reel: Reel, bpm: float, steps: int, hold: int, ease: str, zlen: float, blur: int, mode: str,
+           steplen: float = 1.0):
     tick = 60 / bpm / 2
-    total = round(reel.n * (hold + steps - 1) * tick * FPS)
+    total = round(reel.n * (hold + (steps - 1) * steplen) * tick * FPS)
     last_key, last_frame = None, None
     for f in range(total):
         t = f / FPS / tick
-        j, z = state(t, reel.n, reel.s, steps, hold, ease, zlen)
+        j, z = state(t, reel.n, reel.s, steps, hold, ease, zlen, steplen)
         if blur <= 1 or z == 1.0:
             if (j, z) != last_key:  # holds repeat the same picture, render it once
                 last_key, last_frame = (j, z), place(reel.view(j, z), mode)
@@ -205,7 +207,7 @@ def frames(reel: Reel, bpm: float, steps: int, hold: int, ease: str, zlen: float
         acc = None
         for k in range(blur):
             tk = (f + 0.5 * k / blur) / FPS / tick
-            jk, zk = state(tk, reel.n, reel.s, steps, hold, ease, zlen)
+            jk, zk = state(tk, reel.n, reel.s, steps, hold, ease, zlen, steplen)
             arr = np.asarray(reel.view(jk, zk), np.float32)
             acc = arr if acc is None else acc + arr
         yield place(Image.fromarray((acc / blur + 0.5).astype(np.uint8)), mode)
@@ -291,7 +293,11 @@ def main() -> int:
                     help="photo shape in letterbox mode; auto = 4:5 if most photos are portrait")
     ap.add_argument("--hold", type=int, default=None,
                     help="eighths each photo stays whole (default 3, more for few photos so the reel runs ~8 s)")
-    ap.add_argument("--steps", type=int, default=3, help="jumps per transition (default 3, as in the original)")
+    ap.add_argument("--steps", type=int, default=3,
+                    help="jumps per transition in classic style, 2-20 (default 3, as in the original)")
+    ap.add_argument("--step-len", type=float, default=None,
+                    help="eighths per jump: 1 = eighth notes, 0.5 = sixteenths "
+                         "(default 1 for up to 4 jumps, 0.5 above)")
     ap.add_argument("--inset", type=float, default=0.24, help="inset width as share of the photo (default 0.24)")
     ap.add_argument("--mode", choices=["letterbox", "fill"], default="letterbox",
                     help="letterbox = 3:2 photos on black like the original, fill = full 9:16 frame")
@@ -346,10 +352,15 @@ def main() -> int:
     ease, zlen, blur = STYLES[a.style]
     if a.zoom_len:
         zlen = a.zoom_len
-    FPS = a.fps or (30 if ease == "steps" else 60)
+    if not 2 <= a.steps <= 20:
+        sys.exit("--steps must be between 2 and 20")
+    steplen = a.step_len or (1.0 if a.steps <= 4 else 0.5)
+    jump_s = steplen * 30 / a.bpm
+    # fast jump runs need 60 fps, or single jumps would last only a frame or two
+    FPS = a.fps or (30 if ease == "steps" and jump_s >= 4 / 30 else 60)
     if a.hold is None:  # 3 like the original, longer when few photos would make it too short
         a.hold = 3
-        while len(photos) * (a.hold + a.steps - 1) * 30 / a.bpm < 7.5 and a.hold < 8:
+        while len(photos) * (a.hold + (a.steps - 1) * steplen) * 30 / a.bpm < 7.5 and a.hold < 8:
             a.hold += 1
     reel = Reel(photos, spots, a.inset)
     if a.sheet:
@@ -364,13 +375,14 @@ def main() -> int:
            "-movflags", "+faststart", "-an", str(a.out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     n = 0
-    for fr in frames(reel, a.bpm, a.steps, a.hold, ease, zlen, blur, a.mode):
+    for fr in frames(reel, a.bpm, a.steps, a.hold, ease, zlen, blur, a.mode, steplen):
         proc.stdin.write(fr.tobytes())
         n += 1
     proc.stdin.close()
     if proc.wait():
         sys.exit("ffmpeg failed")
-    print(f"video: {a.out}  {n} frames, {n / FPS:.2f} s, {len(photos)} photos, {a.bpm:g} BPM, style {a.style}, {FPS} fps")
+    print(f"video: {a.out}  {n} frames, {n / FPS:.2f} s, {len(photos)} photos, {a.bpm:g} BPM, style {a.style}, {FPS} fps"
+          + (f", {a.steps} jumps every {steplen:g} eighth" if ease == "steps" else ""))
     if a.audio and a.preview:
         prev = a.out.with_name(a.out.stem + "-preview.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(a.out), "-ss", f"{offset:.3f}",
