@@ -1,0 +1,10 @@
+{
+  "name": "zoom-out-reel",
+  "description": "Turn up to 10 photos into a looping 9:16 zoom-out reel: every photo hides the previous one as an inset, and the view jumps out on the beat of your song. Four zoom styles, 4K, beat detection from the song file.",
+  "version": "1.0.0",
+  "author": { "name": "Jannis Deters", "url": "https://github.com/jd123123123123" },
+  "homepage": "https://github.com/jd123123123123/zoom-out-reel",
+  "repository": "https://github.com/jd123123123123/zoom-out-reel",
+  "license": "MIT",
+  "keywords": ["instagram", "reel", "tiktok", "video", "photo-dump", "skill"]
+}
