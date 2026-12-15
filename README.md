@@ -33,7 +33,7 @@ It is the photo-dump edit that travel and hiking accounts made viral: the whole 
 
 ## Demo
 
-[`examples/demo-whip.mp4`](examples/demo-whip.mp4): 10 openly licensed adventure photos, `whip` style, cut to 120 BPM, 12.5 s, 60 fps. The 4K master is attached to the [latest release](https://github.com/jd123123123123/zoom-out-reel/releases/latest). Photo credits are in [`examples/CREDITS.md`](examples/CREDITS.md).
+[`examples/demo-whip.mp4`](examples/demo-whip.mp4): 10 openly licensed adventure photos, `whip` style, cut to 120 BPM, 12.5 s, 60 fps. The 4K master is attached to the [v1.0.0 release](https://github.com/jd123123123123/zoom-out-reel/releases/tag/v1.0.0). Photo credits are in [`examples/CREDITS.md`](examples/CREDITS.md).
 
 ![whip style, first five photos](examples/demo.gif)
 
